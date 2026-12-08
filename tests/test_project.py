@@ -243,6 +243,8 @@ class Help(ScenarioTestCase):
             ("max_attempts", "RALPH_MAX_ATTEMPTS", "2"),
             ("max_review_rounds", "RALPH_MAX_REVIEW_ROUNDS", "3"),
             ("max_iterations", "RALPH_MAX_ITERATIONS", "30"),
+            ("pr_title", "RALPH_PR_TITLE", "{title}"),
+            ("pr_title_strip", "RALPH_PR_TITLE_STRIP", "(none)"),
             ("agent_flags", "RALPH_AGENT_FLAGS", "(none)"),
         ):
             with self.subTest(key=key):

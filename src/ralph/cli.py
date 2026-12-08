@@ -245,7 +245,7 @@ def _publish(args: argparse.Namespace, console: Console) -> int:
     with open(path, encoding="utf-8") as f:
         body = f.read()
     tracker_ = Tracker(repo.root, console.progress)
-    title = tracker_.spec_title(record.spec)
+    title = config.pull_request_title(tracker_.spec_title(record.spec))
     with console.waiting(f"pushing {record.branch}"):
         repo.push(record.branch)
     console.say(f"pushed {record.branch}")

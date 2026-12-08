@@ -21,5 +21,13 @@ verify = python3 -m unittest
 # Iterations per run, implementing or reviewing, before it stops as not converging.
 # max_iterations = 30
 
+# The title `ralph publish` gives the pull request, where {title} stands for the spec title after
+# pr_title_strip is removed from its start, as in `feat: {title}`.
+# pr_title = {title}
+
+# A prefix removed from the start of the spec title before it fills pr_title, as in `Spec:`. Empty
+# strips nothing.
+# pr_title_strip =
+
 # Extra flags for every Claude Code launch, after ralph's own, split as a shell would.
 # agent_flags =

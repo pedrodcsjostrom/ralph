@@ -74,6 +74,7 @@ Every command acts on the wrapper's project, wherever it is run from.
   Nothing is pushed.
   Every run ends by naming its pull request draft, which covers every run of the spec on its integration branch.
 - **publish**: pushes the latest run's integration branch to `origin` and opens a pull request against the main branch, with the pull request draft as its body.
+  The pull request is titled with the spec's title, unless `pr_title` and `pr_title_strip` in `.ralph/config` say otherwise, as in `feat: {title}` for a Conventional Commit title check.
   It refuses a run that did not end cleanly unless you add `--force`.
 - **upgrade**: moves the pin to the newest release, or to a named one with `./ralph upgrade <version>`.
   Commit the changed pin to upgrade every runner.
