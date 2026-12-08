@@ -25,8 +25,9 @@ class PlainProgress(ScenarioTestCase):
         self.assertEqual(result.status, 0, result.output)
         lines = progress_lines(result.output)
         self.assertGreaterEqual(len(lines), 3, result.output)
+        # Not necessarily the last line: a slow machine can tick once more after the agent's final text.
         self.assertRegex(
-            lines[-1], r"^ralph: working: iteration 1/30, ticket #2, attempt 1/2, \ds, Bash: Run the tests$"
+            "\n".join(lines), r"(?m)^ralph: working: iteration 1/30, ticket #2, attempt 1/2, \ds, Bash: Run the tests$"
         )
         self.assertIsNone(CONTROL.search(result.output), repr(result.output))
 
