@@ -34,6 +34,73 @@ class AfterACleanRun(ScenarioTestCase):
         self.assertIn(f"https://github.com/acme/widgets/pull/{pull['number']}", result.output)
 
 
+class TheTitle(ScenarioTestCase):
+    def publish(self, s, config="", **env):
+        if config:
+            s.commit_file(".ralph/config", config, "Configure ralph")
+        s.add_remote()
+        s.ticket(2)
+        self.assertEqual(s.ralph("run", "1").status, 0)
+        return s.ralph("publish", **env)
+
+    def test_is_the_spec_title_after_stripping_the_configured_prefix_filled_into_the_template(self):
+        s = self.scenario()
+
+        result = self.publish(s, "pr_title_strip = Spec:\npr_title = feat: {title}\n")
+
+        self.assertEqual(result.status, 0, result.output)
+        [pull] = s.pull_requests()
+        self.assertEqual(pull["title"], "feat: Widget Sorting!")
+
+    def test_keeps_a_title_that_does_not_start_with_the_prefix(self):
+        s = self.scenario()
+
+        result = self.publish(s, "pr_title_strip = Epic:\npr_title = feat: {title}\n")
+
+        self.assertEqual(result.status, 0, result.output)
+        [pull] = s.pull_requests()
+        self.assertEqual(pull["title"], f"feat: {SPEC_TITLE}")
+
+    def test_keeps_the_whole_title_when_stripping_would_leave_nothing(self):
+        s = self.scenario()
+
+        s.retitle(1, "Spec:")
+
+        result = self.publish(s, "pr_title_strip = Spec:\n")
+
+        self.assertEqual(result.status, 0, result.output)
+        [pull] = s.pull_requests()
+        self.assertEqual(pull["title"], "Spec:")
+
+    def test_an_environment_variable_overrides_the_file(self):
+        s = self.scenario()
+
+        result = self.publish(s, "pr_title_strip = Spec:\npr_title = feat: {title}\n", RALPH_PR_TITLE="fix: {title}")
+
+        self.assertEqual(result.status, 0, result.output)
+        [pull] = s.pull_requests()
+        self.assertEqual(pull["title"], "fix: Widget Sorting!")
+
+    def test_leaves_other_braces_in_the_template_alone(self):
+        s = self.scenario()
+
+        result = self.publish(s, RALPH_PR_TITLE="feat({0}): {title}", RALPH_PR_TITLE_STRIP="Spec:")
+
+        self.assertEqual(result.status, 0, result.output)
+        [pull] = s.pull_requests()
+        self.assertEqual(pull["title"], "feat({0}): Widget Sorting!")
+
+    def test_a_template_without_the_title_fails_naming_the_key_and_pushes_nothing(self):
+        s = self.scenario()
+
+        result = self.publish(s, RALPH_PR_TITLE="feat: sorting")
+
+        self.assertEqual(result.status, 1, result.output)
+        self.assertEqual(result.output, "ralph: RALPH_PR_TITLE must contain {title}, not 'feat: sorting'\n")
+        self.assertEqual(s.remote_branches(), {})
+        self.assertEqual(s.pull_requests(), [])
+
+
 def unclean_run(s):
     """A run that stops with ticket #2 still open, having given up on it."""
     s.ticket(2)

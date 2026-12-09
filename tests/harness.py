@@ -152,6 +152,12 @@ class Scenario:
         """The names of the repository's labels on the fake tracker."""
         return self._read_state("tracker")["labels"]
 
+    def retitle(self, number, title):
+        """Gives an issue on the fake tracker a new title."""
+        tracker = self._read_state("tracker")
+        tracker["issues"][str(number)]["title"] = title
+        self._write_state("tracker", tracker)
+
     def issue(self, number):
         """The tracker's current view of an issue."""
         return self._read_state("tracker")["issues"][str(number)]

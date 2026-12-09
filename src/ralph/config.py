@@ -17,6 +17,8 @@ from typing import Callable, Optional
 from ralph.errors import RalphError
 
 FILE = os.path.join(".ralph", "config")
+# The placeholder in pr_title that stands for the spec title.
+TITLE = "{title}"
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,12 @@ def _count(value: str) -> int:
     if not value.isdigit() or int(value) < 1:
         raise Malformed("must be a whole number of at least 1")
     return int(value)
+
+
+def _title_template(value: str) -> str:
+    if TITLE not in value:
+        raise Malformed(f"must contain {TITLE}")
+    return value
 
 
 def _flags(value: str) -> tuple[str, ...]:
@@ -82,6 +90,20 @@ KEYS = (
         _count,
     ),
     Key(
+        "pr_title",
+        TITLE,
+        "The title `ralph publish` gives the pull request, where {title} stands for the spec title after "
+        "pr_title_strip is removed from its start, as in `feat: {title}`.",
+        _title_template,
+    ),
+    Key(
+        "pr_title_strip",
+        "",
+        "A prefix removed from the start of the spec title before it fills pr_title, as in `Spec:`. "
+        "Empty strips nothing.",
+        _text,
+    ),
+    Key(
         "agent_flags",
         "",
         "Extra flags for every Claude Code launch, after ralph's own, split as a shell would.",
@@ -105,6 +127,10 @@ class Config:
     max_review_rounds: int = 3
     # Iterations per run before it stops as not converging.
     max_iterations: int = 30
+    # The pull request's title, where TITLE stands for the spec title after pr_title_strip is removed.
+    pr_title: str = TITLE
+    # A prefix removed from the start of the spec title for the pull request's title; empty strips nothing.
+    pr_title_strip: str = ""
     # Extra flags for every Claude Code launch.
     agent_flags: tuple[str, ...] = ()
 
@@ -135,8 +161,21 @@ class Config:
             max_attempts=values["max_attempts"],
             max_review_rounds=values["max_review_rounds"],
             max_iterations=values["max_iterations"],
+            pr_title=values["pr_title"],
+            pr_title_strip=values["pr_title_strip"],
             agent_flags=values["agent_flags"],
         )
+
+    def pull_request_title(self, spec_title: str) -> str:
+        """The title of the pull request for a spec titled spec_title.
+
+        Removes pr_title_strip from the start of the spec title, unless that would leave
+        nothing, and puts what is left wherever pr_title says TITLE.
+        """
+        title = spec_title
+        if self.pr_title_strip and title.startswith(self.pr_title_strip):
+            title = title[len(self.pr_title_strip) :].lstrip() or spec_title
+        return self.pr_title.replace(TITLE, title)
 
 
 def _read(path: str, problems: list[str]) -> dict[str, str]:
